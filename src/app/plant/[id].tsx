@@ -1,13 +1,23 @@
 import { Link, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
+import { usePlants } from '@/context/PlantsContext';
 
 export default function PlantScreen() {
   // The id comes from the address: /plant/1 gives id = "1"
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { plants } = usePlants();
+  const plant = plants.find((candidate) => candidate.id === id);
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.title}>Plant number {id}</Text>
+      {plant ? (
+        <>
+          <Text style={styles.title}>{plant.name}</Text>
+          <Text>{plant.place}</Text>
+        </>
+      ) : (
+        <Text style={styles.title}>This plant does not exist.</Text>
+      )}
       <Link href="/" dismissTo style={styles.link}>
         Back to my plants
       </Link>

@@ -1,7 +1,12 @@
 import { Link } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import PlantCard from '@/components/PlantCard';
+import { usePlants } from '@/context/PlantsContext';
+import { needsWater } from '@/types';
 
 export default function MyPlantsScreen() {
+  const { plants } = usePlants();
+
   return (
     <View style={styles.screen}>
       <Link href="/add" asChild>
@@ -10,13 +15,31 @@ export default function MyPlantsScreen() {
         </Pressable>
       </Link>
 
-      {/* Temporary link: the real list of plants replaces it in the next step */}
-      <Link
-        href={{ pathname: '/plant/[id]', params: { id: '1' } }}
-        style={styles.link}
-      >
-        Open plant 1
-      </Link>
+      <FlatList
+        data={plants}
+        keyExtractor={(plant) => plant.id}
+        contentContainerStyle={styles.list}
+        renderItem={({ item }) => (
+          <Link
+            href={{ pathname: '/plant/[id]', params: { id: item.id } }}
+            asChild
+          >
+            <Pressable>
+              <PlantCard
+                name={item.name}
+                place={item.place}
+                thirsty={needsWater(item)}
+                photoUri={item.photoUri}
+              />
+            </Pressable>
+          </Link>
+        )}
+        ListEmptyComponent={
+          <Text style={styles.empty}>
+            You have no plants yet. Add your first one!
+          </Text>
+        }
+      />
     </View>
   );
 }
@@ -39,8 +62,13 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-  link: {
-    color: '#2e7d32',
+  list: {
+    gap: 12,
+  },
+  empty: {
+    marginTop: 32,
+    textAlign: 'center',
     fontSize: 16,
+    color: '#5f6b5d',
   },
 });
