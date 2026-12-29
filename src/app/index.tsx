@@ -5,7 +5,19 @@ import { usePlants } from '@/context/PlantsContext';
 import { needsWater } from '@/types';
 
 export default function MyPlantsScreen() {
-  const { plants } = usePlants();
+  const { plants, status } = usePlants();
+
+  if (status !== 'ready') {
+    return (
+      <View style={styles.screen}>
+        <Text style={styles.message}>
+          {status === 'loading'
+            ? 'Loading your plants...'
+            : 'Your plants could not be loaded. Please restart the app.'}
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>
@@ -35,7 +47,7 @@ export default function MyPlantsScreen() {
           </Link>
         )}
         ListEmptyComponent={
-          <Text style={styles.empty}>
+          <Text style={styles.message}>
             You have no plants yet. Add your first one!
           </Text>
         }
@@ -65,7 +77,7 @@ const styles = StyleSheet.create({
   list: {
     gap: 12,
   },
-  empty: {
+  message: {
     marginTop: 32,
     textAlign: 'center',
     fontSize: 16,

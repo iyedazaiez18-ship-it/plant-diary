@@ -5,8 +5,16 @@ import { usePlants } from '@/context/PlantsContext';
 export default function PlantScreen() {
   // The id comes from the address: /plant/1 gives id = "1"
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { plants } = usePlants();
+  const { plants, status } = usePlants();
   const plant = plants.find((candidate) => candidate.id === id);
+
+  if (status === 'loading') {
+    return (
+      <View style={styles.screen}>
+        <Text>Loading...</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>
