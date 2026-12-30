@@ -1,22 +1,71 @@
+import { File, Paths } from 'expo-file-system';
+import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
+  Alert,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  View,
 } from 'react-native';
 import { usePlants } from '@/context/PlantsContext';
+
+// The camera puts the photo in a temporary folder that the phone can empty.
+// We copy it to the folder of the app, where it stays.
+async function keepPhoto(uri: string) {
+  const photo = new File(uri);
+  const copy = new File(Paths.document, `plant-${Date.now()}${photo.extension}`);
+  await photo.copy(copy);
+  return copy.uri;
+}
 
 export default function AddPlantScreen() {
   const { addPlant } = usePlants();
   const [name, setName] = useState('');
   const [place, setPlace] = useState('');
   const [everyDays, setEveryDays] = useState('7'); // a TextInput always gives text
+  const [photoUri, setPhotoUri] = useState<string | undefined>();
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  function save() {
+  async function takePhoto() {
+    try {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert(
+          'Camera not allowed',
+          'Allow the camera in the phone settings, or choose a photo from the gallery.',
+        );
+        return;
+      }
+      const result = await ImagePicker.launchCameraAsync({ quality: 0.5 });
+      if (!result.canceled) {
+        setPhotoUri(result.assets[0].uri);
+      }
+    } catch {
+      Alert.alert('The camera could not be opened.');
+    }
+  }
+
+  async function choosePhoto() {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.5,
+      });
+      if (!result.canceled) {
+        setPhotoUri(result.assets[0].uri);
+      }
+    } catch {
+      Alert.alert('The gallery could not be opened.');
+    }
+  }
+
+  async function save() {
     const days = Number(everyDays);
 
     // trim removes the spaces, so a name made only of spaces is refused too
@@ -33,8 +82,19 @@ export default function AddPlantScreen() {
       return;
     }
 
-    addPlant({ name: name.trim(), place: place.trim(), everyDays: days });
-    router.back();
+    setSaving(true); // the button is off, so a double tap cannot add two plants
+    try {
+      addPlant({
+        name: name.trim(),
+        place: place.trim(),
+        everyDays: days,
+        photoUri: photoUri ? await keepPhoto(photoUri) : undefined,
+      });
+      router.back();
+    } catch {
+      setSaving(false);
+      setError('The photo could not be saved. Please try again.');
+    }
   }
 
   return (
@@ -70,10 +130,21 @@ export default function AddPlantScreen() {
         onChangeText={setEveryDays}
       />
 
+      <Text style={styles.label}>Photo</Text>
+      {photoUri && <Image source={{ uri: photoUri }} style={styles.photo} />}
+      <View style={styles.row}>
+        <Pressable style={styles.photoButton} onPress={takePhoto}>
+          <Text style={styles.photoButtonText}>Take a photo</Text>
+        </Pressable>
+        <Pressable style={styles.photoButton} onPress={choosePhoto}>
+          <Text style={styles.photoButtonText}>Choose a photo</Text>
+        </Pressable>
+      </View>
+
       {error !== '' && <Text style={styles.error}>{error}</Text>}
 
-      <Pressable style={styles.button} onPress={save}>
-        <Text style={styles.buttonText}>Save</Text>
+      <Pressable style={styles.button} onPress={save} disabled={saving}>
+        <Text style={styles.buttonText}>{saving ? 'Saving...' : 'Save'}</Text>
       </Pressable>
     </ScrollView>
   );
@@ -100,6 +171,27 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#1b1f1a',
     backgroundColor: '#ffffff',
+  },
+  photo: {
+    width: '100%',
+    height: 220,
+    borderRadius: 8,
+  },
+  row: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  photoButton: {
+    flex: 1,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#2e7d32',
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  photoButtonText: {
+    color: '#2e7d32',
+    fontWeight: '600',
   },
   error: {
     marginTop: 8,
