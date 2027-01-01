@@ -3,14 +3,17 @@ import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
 import {
   Alert,
   Image,
-  Pressable,
   ScrollView,
   Share,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import AppButton from '@/components/AppButton';
+import WaterBadge from '@/components/WaterBadge';
 import { usePlants } from '@/context/PlantsContext';
+import { useColors } from '@/hooks/useColors';
+import { useNow } from '@/hooks/useNow';
 import { needsWater } from '@/types';
 
 // Example: 1 January 2027
@@ -27,11 +30,15 @@ export default function PlantScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { plants, status, waterPlant, removePlant } = usePlants();
   const plant = plants.find((candidate) => candidate.id === id);
+  const colors = useColors();
+  const now = useNow();
+  const nameStyle = [styles.name, { color: colors.text }];
+  const detailStyle = [styles.detail, { color: colors.text }];
 
   if (status === 'loading') {
     return (
       <View style={styles.screen}>
-        <Text style={styles.detail}>Loading...</Text>
+        <Text style={detailStyle}>Loading...</Text>
       </View>
     );
   }
@@ -39,8 +46,12 @@ export default function PlantScreen() {
   if (!plant) {
     return (
       <View style={styles.screen}>
-        <Text style={styles.name}>This plant does not exist.</Text>
-        <Link href="/" dismissTo style={styles.link}>
+        <Text style={nameStyle}>This plant does not exist.</Text>
+        <Link
+          href="/"
+          dismissTo
+          style={[styles.link, { color: colors.primary }]}
+        >
           Back to my plants
         </Link>
       </View>
@@ -82,50 +93,40 @@ export default function PlantScreen() {
   };
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+    <ScrollView contentContainerStyle={styles.screen}>
       <Stack.Screen options={{ title: plant.name }} />
 
       {plant.photoUri ? (
         <Image source={{ uri: plant.photoUri }} style={styles.photo} />
       ) : (
-        <View style={[styles.photo, styles.noPhoto]}>
+        <View
+          style={[
+            styles.photo,
+            styles.noPhoto,
+            { backgroundColor: colors.leaf },
+          ]}
+        >
           <Text style={styles.emoji}>🌱</Text>
         </View>
       )}
 
-      <Text style={styles.name}>{plant.name}</Text>
-      {needsWater(plant) && <Text style={styles.thirsty}>💧 Needs water</Text>}
-      <Text style={styles.detail}>Place: {plant.place}</Text>
-      <Text style={styles.detail}>Water every {plant.everyDays} day(s)</Text>
-      <Text style={styles.detail}>
+      <Text style={nameStyle}>{plant.name}</Text>
+      {needsWater(plant, now) && <WaterBadge />}
+      <Text style={detailStyle}>Place: {plant.place}</Text>
+      <Text style={detailStyle}>Water every {plant.everyDays} day(s)</Text>
+      <Text style={detailStyle}>
         Last watered: {formatDate(plant.lastWatered)}
       </Text>
 
-      <Pressable style={styles.waterButton} onPress={water}>
-        <Text style={styles.waterText}>Watered today</Text>
-      </Pressable>
-      <Pressable style={styles.shareButton} onPress={share}>
-        <Text style={styles.shareText}>Share</Text>
-      </Pressable>
-      <Pressable style={styles.removeButton} onPress={confirmRemove}>
-        <Text style={styles.removeText}>Remove</Text>
-      </Pressable>
+      <AppButton title="Watered today" onPress={water} />
+      <AppButton title="Share" kind="outline" onPress={share} />
+      <AppButton title="Remove" kind="danger" onPress={confirmRemove} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
-    flex: 1,
-    padding: 16,
-    gap: 12,
-    backgroundColor: '#f3f7f2',
-  },
-  scroll: {
-    flex: 1,
-    backgroundColor: '#f3f7f2',
-  },
-  content: {
     padding: 16,
     gap: 12,
   },
@@ -137,7 +138,6 @@ const styles = StyleSheet.create({
   noPhoto: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#dcebd9',
   },
   emoji: {
     fontSize: 80,
@@ -146,52 +146,10 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '700',
   },
-  thirsty: {
-    color: '#1565c0',
-    fontSize: 16,
-    fontWeight: '600',
-  },
   detail: {
     fontSize: 16,
   },
   link: {
-    color: '#2e7d32',
     fontSize: 16,
-  },
-  waterButton: {
-    marginTop: 12,
-    padding: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-    backgroundColor: '#2e7d32',
-  },
-  waterText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  shareButton: {
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#2e7d32',
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  shareText: {
-    color: '#2e7d32',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  removeButton: {
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#c62828',
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  removeText: {
-    color: '#c62828',
-    fontSize: 16,
-    fontWeight: '600',
   },
 });

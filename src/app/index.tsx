@@ -1,16 +1,22 @@
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import AppButton from '@/components/AppButton';
 import PlantCard from '@/components/PlantCard';
+import ThemeButton from '@/components/ThemeButton';
 import { usePlants } from '@/context/PlantsContext';
+import { useColors } from '@/hooks/useColors';
+import { useNow } from '@/hooks/useNow';
 import { needsWater } from '@/types';
 
 export default function MyPlantsScreen() {
   const { plants, status } = usePlants();
+  const colors = useColors();
+  const now = useNow();
 
   if (status !== 'ready') {
     return (
       <View style={styles.screen}>
-        <Text style={styles.message}>
+        <Text style={[styles.message, { color: colors.softText }]}>
           {status === 'loading'
             ? 'Loading your plants...'
             : 'Your plants could not be loaded. Please restart the app.'}
@@ -19,16 +25,23 @@ export default function MyPlantsScreen() {
     );
   }
 
+  // The plants that need water come first
+  const thirsty = plants.filter((plant) => needsWater(plant, now));
+  const others = plants.filter((plant) => !needsWater(plant, now));
+  const sortedPlants = [...thirsty, ...others];
+
   return (
     <View style={styles.screen}>
-      <Link href="/add" asChild>
-        <Pressable style={styles.button}>
-          <Text style={styles.buttonText}>+ Add a plant</Text>
-        </Pressable>
-      </Link>
+      {plants.length > 0 && (
+        <Text style={[styles.summary, { color: colors.softText }]}>
+          {thirsty.length === 0
+            ? 'All your plants are happy today 🌿'
+            : `To water today: ${thirsty.length} of ${plants.length}`}
+        </Text>
+      )}
 
       <FlatList
-        data={plants}
+        data={sortedPlants}
         keyExtractor={(plant) => plant.id}
         contentContainerStyle={styles.list}
         renderItem={({ item }) => (
@@ -40,18 +53,31 @@ export default function MyPlantsScreen() {
               <PlantCard
                 name={item.name}
                 place={item.place}
-                thirsty={needsWater(item)}
+                thirsty={needsWater(item, now)}
                 photoUri={item.photoUri}
               />
             </Pressable>
           </Link>
         )}
         ListEmptyComponent={
-          <Text style={styles.message}>
-            You have no plants yet. Add your first one!
-          </Text>
+          <View style={styles.empty}>
+            <Text style={styles.emptyEmoji}>🪴</Text>
+            <Text style={[styles.message, { color: colors.softText }]}>
+              You have no plants yet. Add your first one!
+            </Text>
+          </View>
         }
       />
+
+      <View style={styles.bottom}>
+        <View style={styles.add}>
+          <AppButton
+            title="+ Add a plant"
+            onPress={() => router.navigate('/add')}
+          />
+        </View>
+        <ThemeButton />
+      </View>
     </View>
   );
 }
@@ -59,28 +85,34 @@ export default function MyPlantsScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    padding: 16,
-    gap: 16,
-    backgroundColor: '#f3f7f2',
+    paddingHorizontal: 16,
+    paddingBottom: 32,
+    gap: 12,
   },
-  button: {
-    backgroundColor: '#2e7d32',
-    borderRadius: 8,
-    padding: 14,
-    alignItems: 'center',
+  bottom: {
+    flexDirection: 'row',
+    gap: 12,
   },
-  buttonText: {
-    color: '#ffffff',
+  add: {
+    flex: 1,
+  },
+  summary: {
     fontSize: 16,
-    fontWeight: '600',
   },
   list: {
     gap: 12,
+    paddingBottom: 12,
+  },
+  empty: {
+    marginTop: 80,
+    gap: 12,
+  },
+  emptyEmoji: {
+    textAlign: 'center',
+    fontSize: 72,
   },
   message: {
-    marginTop: 32,
     textAlign: 'center',
     fontSize: 16,
-    color: '#5f6b5d',
   },
 });

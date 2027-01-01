@@ -5,26 +5,40 @@ import { useState } from 'react';
 import {
   Alert,
   Image,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import AppButton from '@/components/AppButton';
 import { usePlants } from '@/context/PlantsContext';
+import { useColors } from '@/hooks/useColors';
 
 // The camera puts the photo in a temporary folder that the phone can empty.
 // We copy it to the folder of the app, where it stays.
 async function keepPhoto(uri: string) {
   const photo = new File(uri);
-  const copy = new File(Paths.document, `plant-${Date.now()}${photo.extension}`);
+  const copy = new File(
+    Paths.document,
+    `plant-${Date.now()}${photo.extension}`,
+  );
   await photo.copy(copy);
   return copy.uri;
 }
 
 export default function AddPlantScreen() {
   const { addPlant } = usePlants();
+  const colors = useColors();
+  const labelStyle = [styles.label, { color: colors.text }];
+  const inputStyle = [
+    styles.input,
+    {
+      color: colors.text,
+      backgroundColor: colors.card,
+      borderColor: colors.border,
+    },
+  ];
   const [name, setName] = useState('');
   const [place, setPlace] = useState('');
   const [everyDays, setEveryDays] = useState('7'); // a TextInput always gives text
@@ -99,62 +113,67 @@ export default function AddPlantScreen() {
 
   return (
     <ScrollView
-      style={styles.screen}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.label}>Name</Text>
+      <Text style={labelStyle}>Name</Text>
       <TextInput
-        style={styles.input}
+        style={inputStyle}
         placeholder="Basil"
-        placeholderTextColor="#8a9688"
+        placeholderTextColor={colors.softText}
         value={name}
         onChangeText={setName}
       />
 
-      <Text style={styles.label}>Place</Text>
+      <Text style={labelStyle}>Place</Text>
       <TextInput
-        style={styles.input}
+        style={inputStyle}
         placeholder="Bedroom window"
-        placeholderTextColor="#8a9688"
+        placeholderTextColor={colors.softText}
         value={place}
         onChangeText={setPlace}
       />
 
-      <Text style={styles.label}>Water every (days)</Text>
+      <Text style={labelStyle}>Water every (days)</Text>
       <TextInput
-        style={styles.input}
+        style={inputStyle}
         keyboardType="number-pad"
         maxLength={3}
         value={everyDays}
         onChangeText={setEveryDays}
       />
 
-      <Text style={styles.label}>Photo</Text>
+      <Text style={labelStyle}>Photo</Text>
       {photoUri && <Image source={{ uri: photoUri }} style={styles.photo} />}
       <View style={styles.row}>
-        <Pressable style={styles.photoButton} onPress={takePhoto}>
-          <Text style={styles.photoButtonText}>Take a photo</Text>
-        </Pressable>
-        <Pressable style={styles.photoButton} onPress={choosePhoto}>
-          <Text style={styles.photoButtonText}>Choose a photo</Text>
-        </Pressable>
+        <View style={styles.half}>
+          <AppButton title="Take a photo" kind="outline" onPress={takePhoto} />
+        </View>
+        <View style={styles.half}>
+          <AppButton
+            title="Choose a photo"
+            kind="outline"
+            onPress={choosePhoto}
+          />
+        </View>
       </View>
 
-      {error !== '' && <Text style={styles.error}>{error}</Text>}
+      {error !== '' && (
+        <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
+      )}
 
-      <Pressable style={styles.button} onPress={save} disabled={saving}>
-        <Text style={styles.buttonText}>{saving ? 'Saving...' : 'Save'}</Text>
-      </Pressable>
+      <View style={styles.save}>
+        <AppButton
+          title={saving ? 'Saving...' : 'Save'}
+          onPress={save}
+          disabled={saving}
+        />
+      </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: '#f3f7f2',
-  },
   content: {
     padding: 16,
     gap: 8,
@@ -166,47 +185,25 @@ const styles = StyleSheet.create({
   input: {
     padding: 12,
     borderWidth: 1,
-    borderColor: '#c5d3c2',
-    borderRadius: 8,
+    borderRadius: 12,
     fontSize: 16,
-    color: '#1b1f1a',
-    backgroundColor: '#ffffff',
   },
   photo: {
     width: '100%',
     height: 220,
-    borderRadius: 8,
+    borderRadius: 12,
   },
   row: {
     flexDirection: 'row',
     gap: 8,
   },
-  photoButton: {
+  half: {
     flex: 1,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#2e7d32',
-    borderRadius: 8,
-    alignItems: 'center',
   },
-  photoButtonText: {
-    color: '#2e7d32',
-    fontWeight: '600',
+  save: {
+    marginTop: 16,
   },
   error: {
     marginTop: 8,
-    color: '#c62828',
-  },
-  button: {
-    marginTop: 16,
-    backgroundColor: '#2e7d32',
-    borderRadius: 8,
-    padding: 14,
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '600',
   },
 });

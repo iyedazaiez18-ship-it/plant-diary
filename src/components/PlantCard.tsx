@@ -1,4 +1,6 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
+import WaterBadge from '@/components/WaterBadge';
+import { useColors } from '@/hooks/useColors';
 
 type Props = {
   name: string;
@@ -8,19 +10,32 @@ type Props = {
 };
 
 export default function PlantCard({ name, place, thirsty, photoUri }: Props) {
+  const colors = useColors();
+
   return (
-    <View style={styles.card}>
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: colors.card, borderColor: colors.border },
+      ]}
+    >
       {photoUri ? (
         <Image source={{ uri: photoUri }} style={styles.photo} />
       ) : (
-        <View style={[styles.photo, styles.noPhoto]}>
+        <View
+          style={[
+            styles.photo,
+            styles.noPhoto,
+            { backgroundColor: colors.leaf },
+          ]}
+        >
           <Text style={styles.emoji}>🌱</Text>
         </View>
       )}
       <View style={styles.details}>
-        <Text style={styles.name}>{name}</Text>
-        <Text style={styles.place}>{place}</Text>
-        {thirsty && <Text style={styles.thirsty}>💧 Needs water</Text>}
+        <Text style={[styles.name, { color: colors.text }]}>{name}</Text>
+        <Text style={{ color: colors.softText }}>{place}</Text>
+        {thirsty && <WaterBadge />}
       </View>
     </View>
   );
@@ -30,23 +45,22 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 14,
     padding: 12,
-    borderRadius: 12,
-    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderRadius: 16,
   },
   photo: {
-    width: 72,
-    height: 72,
-    borderRadius: 8,
+    width: 84,
+    height: 84,
+    borderRadius: 12,
   },
   noPhoto: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#dcebd9',
   },
   emoji: {
-    fontSize: 32,
+    fontSize: 36,
   },
   details: {
     flex: 1,
@@ -54,13 +68,6 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: 18,
-    fontWeight: '600',
-  },
-  place: {
-    color: '#5f6b5d',
-  },
-  thirsty: {
-    color: '#1565c0',
     fontWeight: '600',
   },
 });
